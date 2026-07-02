@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, clearTokens } from '@/lib/api';
-import type { CourseSummary, LessonSummary, Overview, SectionSummary } from '@/lib/types';
+import { fetchOverview, type SectionContext } from '@/lib/content-api';
+import type { CourseSummary, LessonSummary, SectionSummary } from '@/lib/types';
 import Modal from './Modal';
 import SectionDetail from './SectionDetail';
 import { CourseForm, LessonForm, SectionForm } from './forms';
@@ -14,15 +15,15 @@ type ModalState =
   | null;
 
 export default function Dashboard({ onLogout }: { onLogout: () => void }) {
-  const [overview, setOverview] = useState<Overview | null>(null);
+  const [overview, setOverview] = useState<Awaited<ReturnType<typeof fetchOverview>> | null>(null);
   const [error, setError] = useState('');
-  const [selectedSectionId, setSelectedSectionId] = useState<number | null>(null);
+  const [selectedSection, setSelectedSection] = useState<SectionContext | null>(null);
   const [modal, setModal] = useState<ModalState>(null);
 
   const load = useCallback(async () => {
     setError('');
     try {
-      const res = await api<Overview>('/admin/overview');
+      const res = await fetchOverview();
       setOverview(res);
     } catch (err) {
       if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
@@ -140,15 +141,29 @@ export default function Dashboard({ onLogout }: { onLogout: () => void }) {
                   {lesson.sections.map((section) => {
                     const count =
                       section.counts.cards + section.counts.materials + section.counts.questions;
+                    const isSelected = selectedSection?.section.id === section.id;
                     return (
                       <div
                         key={section.id}
-                        className={`tree-row section-row ${
-                          selectedSectionId === section.id ? 'selected' : ''
-                        }`}
+                        className={`tree-row section-row ${isSelected ? 'selected' : ''}`}
                       >
                         <span className={`badge ${section.type}`}>{section.type}</span>
-                        <span className="title" onClick={() => setSelectedSectionId(section.id)}>
+                        <span
+                          className="title"
+                          onClick={() =>
+                            setSelectedSection({
+                              course: { id: course.id, title: course.title },
+                              lesson: { id: lesson.id, title: lesson.title },
+                              section: {
+                                id: section.id,
+                                type: section.type,
+                                title: section.title,
+                                totalPages: section.totalPages,
+                                orderNum: section.orderNum,
+                              },
+                            })
+                          }
+                        >
                           {section.title}
                         </span>
                         <span className="count-chip">{count}개</span>
@@ -180,14 +195,14 @@ export default function Dashboard({ onLogout }: { onLogout: () => void }) {
         </div>
 
         <div className="detail-panel">
-          {selectedSectionId === null ? (
+          {selectedSection === null ? (
             <p className="empty-hint">
               왼쪽 트리에서 섹션을 선택하면
               <br />
               콘텐츠(단어 카드 · 학습 자료 · 문제)를 확인하고 관리할 수 있습니다.
             </p>
           ) : (
-            <SectionDetail sectionId={selectedSectionId} onChanged={load} />
+            <SectionDetail context={selectedSection} onChanged={load} />
           )}
         </div>
       </div>

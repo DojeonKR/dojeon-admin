@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { fetchSectionContents, type SectionContext } from '@/lib/content-api';
 import { api } from '@/lib/api';
 import type { Card, Material, Question, SectionContents } from '@/lib/types';
 import { SECTION_TYPE_LABELS } from '@/lib/types';
@@ -19,12 +20,13 @@ function JsonPreview({ value }: { value: unknown }) {
 }
 
 export default function SectionDetail({
-  sectionId,
+  context,
   onChanged,
 }: {
-  sectionId: number;
+  context: SectionContext;
   onChanged: () => void;
 }) {
+  const sectionId = context.section.id;
   const [data, setData] = useState<SectionContents | null>(null);
   const [error, setError] = useState('');
   const [modal, setModal] = useState<ModalState>(null);
@@ -32,12 +34,12 @@ export default function SectionDetail({
   const load = useCallback(async () => {
     setError('');
     try {
-      const res = await api<SectionContents>(`/admin/sections/${sectionId}/contents`);
+      const res = await fetchSectionContents(sectionId, context);
       setData(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : '불러오기에 실패했습니다.');
     }
-  }, [sectionId]);
+  }, [sectionId, context]);
 
   useEffect(() => {
     setData(null);
