@@ -7,6 +7,7 @@ import type { CourseSummary, LessonSummary, SectionSummary } from '@/lib/types';
 import Modal from './Modal';
 import SectionDetail from './SectionDetail';
 import { CourseForm, LessonForm, SectionForm } from './forms';
+import UserInsights from './UserInsights';
 
 type ModalState =
   | { kind: 'course'; item?: CourseSummary }
@@ -14,11 +15,14 @@ type ModalState =
   | { kind: 'section'; lessonId: number; item?: SectionSummary }
   | null;
 
+type AdminView = 'content' | 'users';
+
 export default function Dashboard({ onLogout }: { onLogout: () => void }) {
   const [overview, setOverview] = useState<Awaited<ReturnType<typeof fetchOverview>> | null>(null);
   const [error, setError] = useState('');
   const [selectedSection, setSelectedSection] = useState<SectionContext | null>(null);
   const [modal, setModal] = useState<ModalState>(null);
+  const [activeView, setActiveView] = useState<AdminView>('content');
 
   const load = useCallback(async () => {
     setError('');
@@ -63,17 +67,33 @@ export default function Dashboard({ onLogout }: { onLogout: () => void }) {
   return (
     <div>
       <div className="topbar">
-        <h1>DOJEON 콘텐츠 관리</h1>
+        <div className="topbar-title">
+          <h1>DOJEON 관리</h1>
+          <nav className="admin-nav" aria-label="관리 메뉴">
+            <button className={activeView === 'content' ? 'active' : ''} onClick={() => setActiveView('content')}>
+              콘텐츠 관리
+            </button>
+            <button className={activeView === 'users' ? 'active' : ''} onClick={() => setActiveView('users')}>
+              사용자 인사이트
+            </button>
+          </nav>
+        </div>
         <div className="actions">
-          <button className="primary" onClick={() => setModal({ kind: 'course' })}>
-            + 새 코스
-          </button>
-          <button onClick={load}>새로고침</button>
+          {activeView === 'content' && <>
+            <button className="primary" onClick={() => setModal({ kind: 'course' })}>
+              + 새 코스
+            </button>
+            <button onClick={load}>새로고침</button>
+          </>}
           <button onClick={logout}>로그아웃</button>
         </div>
       </div>
 
-      <div className="main">
+      {activeView === 'users' ? (
+        <main className="insights-main">
+          <UserInsights onUnauthorized={logout} />
+        </main>
+      ) : <div className="main">
         <div className="tree-panel">
           {error && <p className="error-text">{error}</p>}
           {!overview && !error && <p className="empty-hint">불러오는 중...</p>}
@@ -205,7 +225,7 @@ export default function Dashboard({ onLogout }: { onLogout: () => void }) {
             <SectionDetail context={selectedSection} onChanged={load} />
           )}
         </div>
-      </div>
+      </div>}
 
       {modal?.kind === 'course' && (
         <Modal title={modal.item ? '코스 수정' : '새 코스'} onClose={() => setModal(null)}>
