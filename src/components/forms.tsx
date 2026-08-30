@@ -24,17 +24,35 @@ function useSubmit(run: () => Promise<void>, onDone: () => void) {
   return { loading, error, submit };
 }
 
-function Footer({ loading, onCancel }: { loading: boolean; onCancel: () => void }) {
+function Footer({
+  loading,
+  onCancel,
+  submitDisabled = false,
+}: {
+  loading: boolean;
+  onCancel: () => void;
+  submitDisabled?: boolean;
+}) {
   return (
     <div className="modal-footer">
       <button type="button" onClick={onCancel}>
         취소
       </button>
-      <button type="submit" className="primary" disabled={loading}>
+      <button type="submit" className="primary" disabled={loading || submitDisabled}>
         {loading ? '저장 중...' : '저장'}
       </button>
     </div>
   );
+}
+
+function QuestionBlankPreview({ text }: { text: string }) {
+  let blankNumber = 0;
+
+  return text.split(/(_{3,})/g).map((part, index) => {
+    if (!/_{3,}/.test(part)) return <span key={index}>{part}</span>;
+    blankNumber += 1;
+    return <mark key={index}>빈칸 {blankNumber}</mark>;
+  });
 }
 
 /* ---------- 코스 ---------- */
@@ -405,6 +423,8 @@ export function QuestionForm({
   );
   const [explanation, setExplanation] = useState(initial?.explanation ?? '');
   const isFill = type.trim().toUpperCase() === 'FILL';
+  const blankCount = questionText.match(/_{3,}/g)?.length ?? 0;
+  const hasBlankCountMismatch = isFill && blankCount !== answers.length;
 
   const updateAnswer = (index: number, value: string) => {
     setAnswers((current) =>
@@ -414,13 +434,32 @@ export function QuestionForm({
 
   const addAnswer = () => setAnswers((current) => [...current, '']);
 
+  const addMissingAnswers = () => {
+    setAnswers((current) => {
+      const missingCount = blankCount - current.length;
+      return missingCount > 0 ? [...current, ...Array<string>(missingCount).fill('')] : current;
+    });
+  };
+
   const removeAnswer = (index: number) => {
     setAnswers((current) => current.filter((_, answerIndex) => answerIndex !== index));
   };
 
   const { loading, error, submit } = useSubmit(async () => {
+    if (isFill && blankCount === 0) {
+      throw new Error('FILL 문제 내용에 밑줄 3개 이상의 빈칸을 1개 이상 입력해 주세요.');
+    }
+    if (hasBlankCountMismatch) {
+      throw new Error(
+        `문제에서 감지한 빈칸 ${blankCount}개와 정답 필드 ${answers.length}개가 일치해야 합니다.`,
+      );
+    }
+
     const options = JSON.parse(optionsText);
     const normalizedAnswers = answers.map((answer) => answer.trim());
+    if (isFill && normalizedAnswers.some((answer) => !answer)) {
+      throw new Error('모든 빈칸의 정답을 입력해 주세요.');
+    }
     const body = {
       type,
       questionText,
@@ -458,20 +497,70 @@ export function QuestionForm({
           </div>
         )}
       </div>
+      <div className="field">
+        <label>문제 내용</label>
+        <textarea
+          rows={3}
+          value={questionText}
+          onChange={(e) => setQuestionText(e.target.value)}
+          required
+        />
+        {isFill && (
+          <p className="field-help">연속된 밑줄 3개 이상(예: ______)을 빈칸 1개로 인식합니다.</p>
+        )}
+      </div>
       {isFill && (
         <div className="field question-answers-field">
           <div className="question-answers-heading">
             <div>
               <label>빈칸별 정답</label>
-              <p>현재 DB 순서대로 {answers.length}개의 정답 필드를 표시합니다.</p>
+              <p>본문의 빈칸 순서와 같은 순서로 정답을 입력해 주세요.</p>
             </div>
             <button type="button" className="small" onClick={addAnswer}>
               + 정답 필드 추가
             </button>
           </div>
+          <div
+            className={`blank-count-status ${hasBlankCountMismatch ? 'mismatch' : 'matched'}`}
+            aria-live="polite"
+          >
+            <span className="blank-count-status-icon" aria-hidden="true">
+              {hasBlankCountMismatch ? '!' : '✓'}
+            </span>
+            <div>
+              <strong>
+                본문 빈칸 {blankCount}개 · 정답 필드 {answers.length}개
+              </strong>
+              <p>
+                {blankCount === 0
+                  ? '문제 내용에 빈칸 표기를 추가해야 저장할 수 있습니다.'
+                  : blankCount > answers.length
+                    ? `정답 필드가 ${blankCount - answers.length}개 부족합니다.`
+                    : blankCount < answers.length
+                      ? `정답 필드가 ${answers.length - blankCount}개 많습니다. 불필요한 필드를 삭제하거나 본문에 빈칸을 추가하세요.`
+                      : '빈칸 수와 정답 필드 수가 일치합니다.'}
+              </p>
+            </div>
+            {blankCount > answers.length && (
+              <button type="button" className="small" onClick={addMissingAnswers}>
+                부족한 {blankCount - answers.length}개 추가
+              </button>
+            )}
+          </div>
+          {blankCount > 0 && (
+            <div className="question-blank-preview">
+              <span>빈칸 순서 미리보기</span>
+              <p>
+                <QuestionBlankPreview text={questionText} />
+              </p>
+            </div>
+          )}
           <div className="question-answers-list">
             {answers.map((answer, index) => (
-              <div className="question-answer-row" key={index}>
+              <div
+                className={`question-answer-row ${index >= blankCount ? 'extra' : ''}`}
+                key={index}
+              >
                 <span className="question-answer-index">빈칸 {index + 1}</span>
                 <input
                   value={answer}
@@ -494,15 +583,6 @@ export function QuestionForm({
         </div>
       )}
       <div className="field">
-        <label>문제 내용</label>
-        <textarea
-          rows={3}
-          value={questionText}
-          onChange={(e) => setQuestionText(e.target.value)}
-          required
-        />
-      </div>
-      <div className="field">
         <label>선택지 JSON (options)</label>
         <textarea rows={6} value={optionsText} onChange={(e) => setOptionsText(e.target.value)} />
       </div>
@@ -511,7 +591,7 @@ export function QuestionForm({
         <textarea rows={2} value={explanation} onChange={(e) => setExplanation(e.target.value)} />
       </div>
       {error && <p className="error-text">{error}</p>}
-      <Footer loading={loading} onCancel={onCancel} />
+      <Footer loading={loading} onCancel={onCancel} submitDisabled={hasBlankCountMismatch} />
     </form>
   );
 }

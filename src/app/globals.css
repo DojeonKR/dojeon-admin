@@ -110,6 +110,12 @@ label {
   margin: 8px 0;
 }
 
+.field-help {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 5px 0 0;
+}
+
 /* 로그인 */
 .login-wrap {
   min-height: 100vh;
@@ -440,11 +446,97 @@ label {
   gap: 8px;
 }
 
+.blank-count-status {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 10px;
+  margin-bottom: 10px;
+  border: 1px solid #a7f3d0;
+  border-radius: 7px;
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+.blank-count-status.mismatch {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.blank-count-status-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #a7f3d0;
+  font-weight: 800;
+}
+
+.blank-count-status.mismatch .blank-count-status-icon {
+  background: #fecaca;
+}
+
+.blank-count-status strong,
+.blank-count-status p {
+  display: block;
+  margin: 0;
+  font-size: 12px;
+}
+
+.blank-count-status p {
+  margin-top: 2px;
+}
+
+.blank-count-status button {
+  white-space: nowrap;
+}
+
+.question-blank-preview {
+  padding: 9px 10px;
+  margin-bottom: 10px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.question-blank-preview > span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.question-blank-preview p {
+  margin: 6px 0 0;
+  line-height: 2;
+  white-space: pre-wrap;
+}
+
+.question-blank-preview mark {
+  display: inline-block;
+  margin: 0 2px;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 700;
+}
+
 .question-answer-row {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
+}
+
+.question-answer-row.extra {
+  padding: 6px;
+  border: 1px solid #fecaca;
+  border-radius: 7px;
+  background: #fff7f7;
 }
 
 .question-answer-index {
@@ -470,6 +562,14 @@ label {
 
   .question-answer-row {
     grid-template-columns: 1fr auto;
+  }
+
+  .blank-count-status {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+
+  .blank-count-status button {
+    grid-column: 1 / -1;
   }
 
   .question-answer-index {
