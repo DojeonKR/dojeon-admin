@@ -221,7 +221,17 @@ export default function SectionDetail({
                   <td style={{ maxWidth: 240 }}>
                     <JsonPreview value={q.options} />
                   </td>
-                  <td>{q.answer}</td>
+                  <td>
+                    {q.type.toUpperCase() === 'FILL' ? (
+                      <ol className="question-answer-summary">
+                        {(q.answers?.length ? q.answers : [q.answer]).map((answer, index) => (
+                          <li key={`${q.id}-${index}`}>{answer}</li>
+                        ))}
+                      </ol>
+                    ) : (
+                      q.answer
+                    )}
+                  </td>
                   <td>{q.explanation ?? '-'}</td>
                   <td className="actions-cell">
                     <button className="small" onClick={() => setModal({ kind: 'question', item: q })}>

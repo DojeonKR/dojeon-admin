@@ -410,6 +410,73 @@ label {
   flex: 1;
 }
 
+.question-answers-field {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #f9fafb;
+}
+
+.question-answers-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.question-answers-heading label {
+  margin-bottom: 2px;
+}
+
+.question-answers-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.question-answers-list {
+  display: grid;
+  gap: 8px;
+}
+
+.question-answer-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.question-answer-index {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.question-answer-summary {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.question-answer-summary li + li {
+  margin-top: 4px;
+}
+
+@media (max-width: 640px) {
+  .form-row,
+  .question-answers-heading {
+    flex-direction: column;
+  }
+
+  .question-answer-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .question-answer-index {
+    grid-column: 1 / -1;
+  }
+}
+
 /* 사용자 인사이트 */
 .insights-main {
   max-width: 1440px;

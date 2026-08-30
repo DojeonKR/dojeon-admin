@@ -65,6 +65,7 @@ export interface Question {
   questionText: string;
   options: unknown;
   answer: string;
+  answers?: string[];
   explanation: string | null;
 }
 

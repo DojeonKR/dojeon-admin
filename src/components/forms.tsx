@@ -400,12 +400,36 @@ export function QuestionForm({
   const [optionsText, setOptionsText] = useState(
     initial ? JSON.stringify(initial.options, null, 2) : '[\n  "보기1",\n  "보기2"\n]',
   );
-  const [answer, setAnswer] = useState(initial?.answer ?? '');
+  const [answers, setAnswers] = useState<string[]>(
+    initial?.answers?.length ? initial.answers : [initial?.answer ?? ''],
+  );
   const [explanation, setExplanation] = useState(initial?.explanation ?? '');
+  const isFill = type.trim().toUpperCase() === 'FILL';
+
+  const updateAnswer = (index: number, value: string) => {
+    setAnswers((current) =>
+      current.map((answer, answerIndex) => (answerIndex === index ? value : answer)),
+    );
+  };
+
+  const addAnswer = () => setAnswers((current) => [...current, '']);
+
+  const removeAnswer = (index: number) => {
+    setAnswers((current) => current.filter((_, answerIndex) => answerIndex !== index));
+  };
 
   const { loading, error, submit } = useSubmit(async () => {
     const options = JSON.parse(optionsText);
-    const body = { type, questionText, options, answer, explanation: explanation || undefined };
+    const normalizedAnswers = answers.map((answer) => answer.trim());
+    const body = {
+      type,
+      questionText,
+      options,
+      ...(isFill
+        ? { answers: normalizedAnswers }
+        : { answer: normalizedAnswers[0] ?? '' }),
+      explanation: explanation || undefined,
+    };
     if (initial) {
       await api(`/admin/questions/${initial.id}`, { method: 'PATCH', body: JSON.stringify(body) });
     } else {
@@ -423,11 +447,52 @@ export function QuestionForm({
           <label>문제 타입 (예: MCQ)</label>
           <input value={type} onChange={(e) => setType(e.target.value)} required />
         </div>
-        <div className="field">
-          <label>정답</label>
-          <input value={answer} onChange={(e) => setAnswer(e.target.value)} required />
-        </div>
+        {!isFill && (
+          <div className="field">
+            <label>정답</label>
+            <input
+              value={answers[0] ?? ''}
+              onChange={(e) => updateAnswer(0, e.target.value)}
+              required
+            />
+          </div>
+        )}
       </div>
+      {isFill && (
+        <div className="field question-answers-field">
+          <div className="question-answers-heading">
+            <div>
+              <label>빈칸별 정답</label>
+              <p>현재 DB 순서대로 {answers.length}개의 정답 필드를 표시합니다.</p>
+            </div>
+            <button type="button" className="small" onClick={addAnswer}>
+              + 정답 필드 추가
+            </button>
+          </div>
+          <div className="question-answers-list">
+            {answers.map((answer, index) => (
+              <div className="question-answer-row" key={index}>
+                <span className="question-answer-index">빈칸 {index + 1}</span>
+                <input
+                  value={answer}
+                  onChange={(e) => updateAnswer(index, e.target.value)}
+                  aria-label={`빈칸 ${index + 1} 정답`}
+                  required
+                />
+                <button
+                  type="button"
+                  className="small danger"
+                  onClick={() => removeAnswer(index)}
+                  disabled={answers.length === 1}
+                  aria-label={`빈칸 ${index + 1} 정답 필드 삭제`}
+                >
+                  삭제
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="field">
         <label>문제 내용</label>
         <textarea
