@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, clearTokens } from '@/lib/api';
 import { fetchOverview, type SectionContext } from '@/lib/content-api';
 import type { CourseSummary, LessonSummary, SectionSummary } from '@/lib/types';
+import LessonEditor from './LessonEditor';
 import Modal from './Modal';
 import SectionDetail from './SectionDetail';
 import { CourseForm, LessonForm, SectionForm } from './forms';
@@ -15,14 +16,14 @@ type ModalState =
   | { kind: 'section'; lessonId: number; item?: SectionSummary }
   | null;
 
-type AdminView = 'content' | 'users';
+type AdminView = 'lessons' | 'content' | 'users';
 
 export default function Dashboard({ onLogout }: { onLogout: () => void }) {
   const [overview, setOverview] = useState<Awaited<ReturnType<typeof fetchOverview>> | null>(null);
   const [error, setError] = useState('');
   const [selectedSection, setSelectedSection] = useState<SectionContext | null>(null);
   const [modal, setModal] = useState<ModalState>(null);
-  const [activeView, setActiveView] = useState<AdminView>('content');
+  const [activeView, setActiveView] = useState<AdminView>('lessons');
 
   const load = useCallback(async () => {
     setError('');
@@ -70,6 +71,9 @@ export default function Dashboard({ onLogout }: { onLogout: () => void }) {
         <div className="topbar-title">
           <h1>DOJEON 관리</h1>
           <nav className="admin-nav" aria-label="관리 메뉴">
+            <button className={activeView === 'lessons' ? 'active' : ''} onClick={() => setActiveView('lessons')}>
+              수업 편집
+            </button>
             <button className={activeView === 'content' ? 'active' : ''} onClick={() => setActiveView('content')}>
               콘텐츠 관리
             </button>
@@ -89,11 +93,19 @@ export default function Dashboard({ onLogout }: { onLogout: () => void }) {
         </div>
       </div>
 
-      {activeView === 'users' ? (
+      {/* 다른 메뉴를 보고 와도 편집 중인 내용이 남도록 숨기기만 한다. */}
+      <main hidden={activeView !== 'lessons'}>
+        {error && <p className="error-text">{error}</p>}
+        {!overview && !error && <p className="empty-hint">불러오는 중...</p>}
+        {overview && <LessonEditor overview={overview} onChanged={load} />}
+      </main>
+
+      {activeView === 'users' && (
         <main className="insights-main">
           <UserInsights onUnauthorized={logout} />
         </main>
-      ) : <div className="main">
+      )}
+      {activeView === 'content' && <div className="main">
         <div className="tree-panel">
           {error && <p className="error-text">{error}</p>}
           {!overview && !error && <p className="empty-hint">불러오는 중...</p>}
